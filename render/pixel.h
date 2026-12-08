@@ -92,5 +92,8 @@ extern Pixel pixelFromUInt8(uint8_t);
 extern uint8_t pixelToUInt8(Pixel *);
 extern Pixel pixelFromRGBA(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
 extern Pixel pixelMul(Pixel p, float f);
+// Scales the color by f / 256 (8.8 fixed point, 256 = 1.0), with integer
+// math only. Faster than pixelMul() on CPUs with a slow FPU.
+extern Pixel pixelScale(Pixel p, uint16_t f);
 // Gives the color as 8-bit red, green and blue, in all formats.
 extern void pixelToRGB(Pixel p, uint8_t *r, uint8_t *g, uint8_t *b);

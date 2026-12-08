@@ -31,3 +31,7 @@ struct PingoDepth {
 
 void depth_write(PingoDepth *d, int idx, float value);
 bool depth_check(PingoDepth *d, int idx, float value);
+// The same as !depth_check() followed by depth_write(), with one conversion.
+// Returns true, and writes the value, if the new value is not behind the
+// stored one.
+bool depth_test_and_write(PingoDepth *d, int idx, float value);

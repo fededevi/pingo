@@ -5,6 +5,7 @@
 #include "pixel.h"
 #include "render/state.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 int renderer_init(Renderer *r, Vec2i size, Backend *backend) {
@@ -12,6 +13,8 @@ int renderer_init(Renderer *r, Vec2i size, Backend *backend) {
   r->clear = 1;
   r->clear_color = PIXELBLACK;
   r->backend = backend;
+  r->vertex_cache = NULL;
+  r->vertex_cache_size = 0;
   r->backend->init(r, r->backend, (Vec4i){0, 0, 0, 0});
 
   // Initialize optimizations (enable by default for better performance)
@@ -48,6 +51,14 @@ int renderer_render(Renderer *r) {
   be->afterRender(r, be);
 
   return 0;
+}
+
+void renderer_release(Renderer *r) {
+  if (r == NULL)
+    return;
+  free(r->vertex_cache);
+  r->vertex_cache = NULL;
+  r->vertex_cache_size = 0;
 }
 
 int renderer_set_root_renderable(Renderer *renderer, Renderable *root) {

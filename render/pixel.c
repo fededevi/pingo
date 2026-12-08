@@ -18,6 +18,10 @@ extern Pixel pixelFromRGBA(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 extern void pixelToRGB(Pixel p, uint8_t *r, uint8_t *g, uint8_t *b) {
   *r = *g = *b = p.g;
 }
+
+extern Pixel pixelScale(Pixel p, uint16_t f) {
+  return (Pixel){(uint8_t)((p.g * f) >> 8)};
+}
 #endif
 
 #ifdef PINGO_PIXEL_RGB565
@@ -72,6 +76,13 @@ extern Pixel pixelMul(Pixel p, float f) {
   uint16_t b = (uint16_t)((v & 0x1F) * f);
   return rgb565Store((uint16_t)((r << 11) | (g << 5) | b));
 }
+extern Pixel pixelScale(Pixel p, uint16_t f) {
+  uint16_t v = rgb565Load(p);
+  uint32_t r = ((uint32_t)((v >> 11) & 0x1F) * f) >> 8;
+  uint32_t g = ((uint32_t)((v >> 5) & 0x3F) * f) >> 8;
+  uint32_t b = ((uint32_t)(v & 0x1F) * f) >> 8;
+  return rgb565Store((uint16_t)((r << 11) | (g << 5) | b));
+}
 #endif
 
 #ifdef PINGO_PIXEL_RGB888
@@ -97,6 +108,11 @@ extern void pixelToRGB(Pixel p, uint8_t *r, uint8_t *g, uint8_t *b) {
   *b = p.b;
 }
 
+
+extern Pixel pixelScale(Pixel p, uint16_t f) {
+  return (Pixel){(uint8_t)((p.r * f) >> 8), (uint8_t)((p.g * f) >> 8),
+                 (uint8_t)((p.b * f) >> 8)};
+}
 #endif
 
 #ifdef PINGO_PIXEL_RGBA8888
@@ -121,6 +137,11 @@ extern void pixelToRGB(Pixel p, uint8_t *r, uint8_t *g, uint8_t *b) {
   *b = p.b;
 }
 
+
+extern Pixel pixelScale(Pixel p, uint16_t f) {
+  return (Pixel){(uint8_t)((p.r * f) >> 8), (uint8_t)((p.g * f) >> 8),
+                 (uint8_t)((p.b * f) >> 8), p.a};
+}
 #endif
 
 #ifdef PINGO_PIXEL_BGRA8888
@@ -146,4 +167,9 @@ extern void pixelToRGB(Pixel p, uint8_t *r, uint8_t *g, uint8_t *b) {
   *b = p.b;
 }
 
+
+extern Pixel pixelScale(Pixel p, uint16_t f) {
+  return (Pixel){(uint8_t)((p.b * f) >> 8), (uint8_t)((p.g * f) >> 8),
+                 (uint8_t)((p.r * f) >> 8), p.a};
+}
 #endif
