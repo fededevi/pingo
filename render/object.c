@@ -51,6 +51,17 @@ int object_render(void *this, Mat4 m, Renderer *r) {
   Mat4 v = mat4Inverse(&r->camera_view);
   Mat4 p = r->camera_projection;
 
+  // The depth buffer stores 1/w scaled by the near distance, so that a
+  // larger value is a nearer surface, the same order that depth_check()
+  // expects. 1/w is linear in screen space, so it interpolates exactly.
+  // The NDC z that was stored before is almost constant with this
+  // projection (0.169 to 0.172 for a whole scene), so a 16-bit buffer had
+  // only about 200 depth steps and surfaces near each other z-fought.
+  // depthScale is w at the near plane, so the nearest visible point gets 1.
+  Vec4f nearPoint = {0, 0, -mat4NearFromProjection(p), 1};
+  nearPoint = mat4MultiplyVec4(&nearPoint, &p);
+  const float depthScale = nearPoint.w;
+
   for (int i = 0; i < o->mesh->indexes_count; i += 3) {
     const Vec3f *ver1 = &o->mesh->positions[o->mesh->pos_indices[i + 0]];
     const Vec3f *ver2 = &o->mesh->positions[o->mesh->pos_indices[i + 1]];
@@ -173,11 +184,13 @@ int object_render(void *this, Mat4 m, Renderer *r) {
     // screen space and divides at the end. The previous code divided by NDC z
     // instead, which is not proportional to w, so texture coordinates barely
     // varied across a surface receding from the camera.
-    float invAw = 0, invBw = 0, invCw = 0;
-    if (o->material != 0 && aw != 0 && bw != 0 && cw != 0) {
-      invAw = 1.0f / aw;
-      invBw = 1.0f / bw;
-      invCw = 1.0f / cw;
+    // 1/w is also the depth value, so it is needed with no material too.
+    if (aw == 0 || bw == 0 || cw == 0)
+      continue;
+    const float invAw = 1.0f / aw;
+    const float invBw = 1.0f / bw;
+    const float invCw = 1.0f / cw;
+    if (o->material != 0) {
       tca.x *= invAw;
       tca.y *= invAw;
       tcb.x *= invBw;
@@ -197,9 +210,15 @@ int object_render(void *this, Mat4 m, Renderer *r) {
         if ((w0 | w1 | w2) < 0)
           continue;
 
-        float depth = -(w0 * a.z + w1 * b.z + w2 * c.z) * areaInverse;
-        if (depth < -1.0f || depth > 1.0f)
+        // Clip against the near and far planes with NDC z.
+        const float ndcZ = -(w0 * a.z + w1 * b.z + w2 * c.z) * areaInverse;
+        if (ndcZ < -1.0f || ndcZ > 1.0f)
           continue;
+
+        // Interpolated 1/w (the weights sum to area), scaled to [0, 1].
+        const float interpInvW = w0 * invAw + w1 * invBw + w2 * invCw;
+        float depth = interpInvW * areaInverse * depthScale;
+        depth = MIN(1.0f, MAX(depth, 0.0f));
 
         // Early Z-test (configurable optimization)
         int pixel_index = x + y * scrSize.x;
@@ -219,7 +238,6 @@ int object_render(void *this, Mat4 m, Renderer *r) {
         if (o->material != 0) {
           // Texture lookup
 
-          const float interpInvW = w0 * invAw + w1 * invBw + w2 * invCw;
           if (interpInvW == 0) {
             continue;
           }
