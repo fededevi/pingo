@@ -90,9 +90,7 @@ void jpbe_afterRender(Renderer *ren, Backend *backend) {
         &frameBuffer[(imageSize.y - 1 - (int)cinfo.next_scanline) *
                      imageSize.x];
     for (int x = 0; x < imageSize.x; x++) {
-      row[x * 3 + 0] = src[x].r;
-      row[x * 3 + 1] = src[x].g;
-      row[x * 3 + 2] = src[x].b;
+      pixelToRGB(src[x], &row[x * 3 + 0], &row[x * 3 + 1], &row[x * 3 + 2]);
     }
     jpeg_write_scanlines(&cinfo, row_pointer, 1);
   }

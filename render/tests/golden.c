@@ -4,7 +4,13 @@
 #include <string.h>
 
 // Per-channel difference treated as noise rather than a change.
+#ifdef PINGO_PIXEL_RGB565
+// 5-bit red and blue have steps of 8. A textured pixel is rounded two times
+// (texture storage, then the light multiply), so the error can reach 15.
+#define CHANNEL_TOLERANCE 16
+#else
 #define CHANNEL_TOLERANCE 2
+#endif
 // Share of pixels allowed to differ beyond that, for edge-coverage flips.
 #define MAX_DIFFERING_PERMILLE 5 // 0.5%
 // Below this share of lit pixels the scene is not in view, and comparing it
@@ -21,15 +27,7 @@ static void row_to_rgb(const Pixel *frame, int width, int height, int y,
                        unsigned char *rgb) {
   const Pixel *src = &frame[(height - 1 - y) * width];
   for (int x = 0; x < width; x++) {
-#ifdef PINGO_PIXEL_UINT8
-    rgb[x * 3 + 0] = src[x].g;
-    rgb[x * 3 + 1] = src[x].g;
-    rgb[x * 3 + 2] = src[x].g;
-#else
-    rgb[x * 3 + 0] = src[x].r;
-    rgb[x * 3 + 1] = src[x].g;
-    rgb[x * 3 + 2] = src[x].b;
-#endif
+    pixelToRGB(src[x], &rgb[x * 3 + 0], &rgb[x * 3 + 1], &rgb[x * 3 + 2]);
   }
 }
 

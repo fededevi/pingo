@@ -5,7 +5,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ZBUFFER32 // [ZBUFFER32 | ZBUFFER16 | ZBUFFER8]
+// Depth buffer format. Select one with a compile definition (-DZBUFFER16,
+// CMake: -DPINGO_DEPTH_FORMAT=ZBUFFER16). With no definition, it is ZBUFFER32.
+#if !defined(ZBUFFER32) && !defined(ZBUFFER16) && !defined(ZBUFFER8)
+#define ZBUFFER32
+#endif
 
 #ifdef ZBUFFER32
 struct PingoDepth {
